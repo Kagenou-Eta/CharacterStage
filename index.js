@@ -222,6 +222,26 @@ function extractCharacterName(content) {
     return name;
 }
 
+/**
+ * Headers may carry a descriptor after the name, e.g.
+ * `[Character: Adrian Cho - Korean-American | ...]`. The descriptor is there for the
+ * chat model and is not part of the sprite folder, so when the literal name has no
+ * sprites, drop trailing ` - ...` segments until a folder resolves.
+ */
+async function resolveSpriteFolder(fullName) {
+    const name = String(fullName ?? '').trim();
+    if (!name) return null;
+    if ((await getSpriteList(name)).length) return name;
+
+    let candidate = name;
+    while (candidate.includes(' - ')) {
+        candidate = candidate.slice(0, candidate.lastIndexOf(' - ')).trim();
+        if (!candidate) break;
+        if ((await getSpriteList(candidate)).length) return candidate;
+    }
+    return null;
+}
+
 /** Pull `[Character: Full Name | ...]` entries out of the selected (or active) lorebooks. */
 async function scanWorldBooks({ silent = false } = {}) {
     const context = getContext();
@@ -280,9 +300,17 @@ async function scanWorldBooks({ silent = false } = {}) {
         while (queue.length) {
             const item = queue.shift();
             if (!item) return;
-            const [key, entry] = item;
-            const list = await getSpriteList(entry.folder);
-            if (list.length) withSprites.set(key, entry);
+            const [, entry] = item;
+            const folder = await resolveSpriteFolder(entry.folder);
+            if (!folder) continue;
+            entry.folder = folder;
+            const key = folder.toLowerCase();
+            const existing = withSprites.get(key);
+            if (existing) {
+                existing.aliases = uniqueStrings([...existing.aliases, ...entry.aliases]);
+            } else {
+                withSprites.set(key, entry);
+            }
         }
     });
     await Promise.allSettled(workers);
@@ -296,8 +324,10 @@ async function scanWorldBooks({ silent = false } = {}) {
     // Existing entries are kept only when their sprite folder still exists.
     const merged = new Map();
     for (const entry of parseRoster(settings().roster)) {
-        const list = await getSpriteList(entry.folder);
-        if (list.length) merged.set(entry.folder.toLowerCase(), entry);
+        const folder = await resolveSpriteFolder(entry.folder);
+        if (!folder) continue;
+        entry.folder = folder;
+        merged.set(folder.toLowerCase(), entry);
     }
     let added = 0;
     for (const [key, entry] of withSprites) {

@@ -14,8 +14,10 @@ Install from SillyTavern's **Extensions** menu → **Install Extension**, pastin
 
 - **Roster from lorebooks.** Scans the active (or selected) lorebooks for
   `[Character: Name | ...]` headers and keeps only names that have a matching sprite folder
-  in `data/default-user/characters/<Name>/`. The roster can be edited by hand
-  (`Display Name | Sprite Folder | alias, alias`).
+  in `data/default-user/characters/<Name>/`. A descriptor after a dash is allowed —
+  `[Character: Adrian Cho - Korean-American | ...]` resolves to the `Adrian Cho` folder, so
+  the lorebook can describe a character more precisely than the folder name does.
+  The roster can be edited by hand (`Display Name | Sprite Folder | alias, alias`).
 - **Stage.** Up to *Max characters on stage* sprites at once. In Visual Novel mode they stand
   in one row across the window with the chat box drawn over their lower half — the native
   SillyTavern look, outer sprites slightly larger and in front. In flat-chat mode the cast
